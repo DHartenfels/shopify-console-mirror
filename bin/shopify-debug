@@ -1,0 +1,26 @@
+#!/bin/bash
+# Shopify Console Mirror - Debug Launcher
+# Usage: shopify-debug [store-name]
+
+STORE="${1:-your-store-name}"
+
+echo "🚀 Starting Shopify server for $STORE..."
+SHOPIFY_CLI_NO_OPEN=true shopify theme dev --store "$STORE" &
+
+echo "⏳ Waiting for Shopify server on port 9292..."
+while ! lsof -i :9292 >/dev/null; do
+  sleep 0.5
+done
+
+echo "🧹 Cleaning up previous Chrome instances..."
+killall "Google Chrome" "Google Chrome Helper" 2>/dev/null
+sleep 2
+
+echo "🔍 Opening Chrome with debug tools..."
+open -b com.google.Chrome --args \
+  --remote-debugging-port=9222 \
+  --user-data-dir=/tmp/chrome-debug \
+  "http://127.0.0.1:9292?debug=true"
+
+echo "📡 Mirroring console output to THIS terminal..."
+node "$(dirname "$0")/../lib/mirror-console.js"
